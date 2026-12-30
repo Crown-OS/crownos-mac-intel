@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Check media.toml and print the Intel Mac models that an image can install.
+
+  mac-media check
+  mac-media models [--channel testing|stable]
+"""
+import argparse
+import re
+import sys
+import tomllib
+from pathlib import Path
+
+DESCRIPTOR = Path(__file__).resolve().parent.parent / "media.toml"
+STATUSES = ("verified", "candidate", "blocked")
+EVIDENCE_FIELDS = ("date", "release", "report")
+MODEL = re.compile(r"(?:MacBook(?:Air|Pro)?|iMac(?:Pro)?|Macmini|MacPro)[1-9][0-9]*,[1-9]")
+T2_FAMILIES = ("MacBookPro15,", "MacBookPro16,", "MacBookAir8,", "MacBookAir9,",
+               "Macmini8,", "iMacPro1,", "iMac20,", "MacPro7,")
+
+
+class DescriptorError(Exception):
+    """The descriptor would approve a computer that it must not approve."""
+
+
+def load(path: Path) -> list[dict]:
+    document = tomllib.loads(path.read_text())
+    if (document.get("platform"), document.get("architecture")) != ("mac-intel", "x86_64"):
+        raise DescriptorError("the descriptor is not for mac-intel on x86_64")
+    machines = document.get("machine", [])
+    models = [model for machine in machines for model in machine["models"]]
+    if len(set(models)) != len(models):
+        raise DescriptorError("a model is listed twice")
+    for machine in machines:
+        check_machine(machine)
+    return machines
+
+
+def check_machine(machine: dict) -> None:
+    name, status = machine["name"], machine["status"]
+    if status not in STATUSES:
+        raise DescriptorError(f"{name}: unknown status {status}")
+    if status == "blocked" and not machine.get("reason"):
+        raise DescriptorError(f"{name}: a blocked machine needs a reason")
+    if status == "verified" and not all(machine.get("evidence", {}).get(field) for field in EVIDENCE_FIELDS):
+        raise DescriptorError(f"{name}: a verified machine needs evidence with {', '.join(EVIDENCE_FIELDS)}")
+    for model in machine["models"]:
+        if not MODEL.fullmatch(model):
+            raise DescriptorError(f"{name}: {model} is not an Intel Mac model")
+        if status != "blocked" and model.startswith(T2_FAMILIES):
+            raise DescriptorError(f"{name}: {model} has the T2 chip and must stay blocked")
+
+
+def approved_models(machines: list[dict], channel: str) -> list[str]:
+    accepted = {"verified"} if channel == "stable" else {"verified", "candidate"}
+    models = [model for machine in machines if machine["status"] in accepted for model in machine["models"]]
+    if not models:
+        raise DescriptorError(f"no model is approved for {channel}")
+    return models
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("command", choices=("check", "models"))
+    parser.add_argument("--channel", choices=("testing", "stable"), default="testing")
+    parser.add_argument("--descriptor", type=Path, default=DESCRIPTOR)
+    arguments = parser.parse_args()
+    try:
+        machines = load(arguments.descriptor)
+        if arguments.command == "models":
+            print(*approved_models(machines, arguments.channel), sep="\n")
+        else:
+            print("mac-intel", *(f"{status}={sum(len(m['models']) for m in machines if m['status'] == status)}"
+                                 for status in STATUSES))
+    except (DescriptorError, KeyError, OSError, tomllib.TOMLDecodeError) as error:
+        sys.exit(f"error: {error}")
+
+
+if __name__ == "__main__":
+    main()

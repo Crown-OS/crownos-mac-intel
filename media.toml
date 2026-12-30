@@ -1,0 +1,60 @@
+# The Intel Mac models of the installation image. The names are the DMI product
+# names that macOS shows as the model identifier.
+#
+# candidate  the drivers are in the image, but no hardware test is recorded
+# verified   needs evidence = { date, release, report }
+# blocked    the image refuses the model, for the given reason
+platform = "mac-intel"
+architecture = "x86_64"
+label = "CrownOS for Intel Macs without the T2 chip"
+
+[[machine]]
+name = "MacBook"
+status = "candidate"
+models = ["MacBook8,1", "MacBook9,1", "MacBook10,1"]
+
+[[machine]]
+name = "MacBook Air 2012 to 2017"
+status = "candidate"
+models = ["MacBookAir5,1", "MacBookAir5,2", "MacBookAir6,1", "MacBookAir6,2", "MacBookAir7,1", "MacBookAir7,2"]
+
+[[machine]]
+name = "MacBook Pro 2012 to 2015"
+status = "candidate"
+models = [
+    "MacBookPro9,1", "MacBookPro9,2", "MacBookPro10,1", "MacBookPro10,2",
+    "MacBookPro11,1", "MacBookPro11,2", "MacBookPro11,3", "MacBookPro11,4", "MacBookPro11,5", "MacBookPro12,1",
+]
+
+[[machine]]
+name = "MacBook Pro 2016 and 2017"
+status = "candidate"
+models = ["MacBookPro13,1", "MacBookPro13,2", "MacBookPro13,3", "MacBookPro14,1", "MacBookPro14,2", "MacBookPro14,3"]
+
+[[machine]]
+name = "iMac 2012 to 2019"
+status = "candidate"
+models = [
+    "iMac13,1", "iMac13,2", "iMac14,1", "iMac14,2", "iMac14,3", "iMac14,4", "iMac15,1",
+    "iMac16,1", "iMac16,2", "iMac17,1", "iMac18,1", "iMac18,2", "iMac18,3", "iMac19,1", "iMac19,2",
+]
+
+[[machine]]
+name = "Mac mini 2012 and 2014"
+status = "candidate"
+models = ["Macmini6,1", "Macmini6,2", "Macmini7,1"]
+
+[[machine]]
+name = "Mac Pro 2013"
+status = "candidate"
+models = ["MacPro6,1"]
+
+[[machine]]
+name = "Macs with the T2 chip"
+status = "blocked"
+reason = "The standard Arch Linux kernel has no driver for the keyboard, trackpad and audio behind the T2 chip, and Secure Boot must be off."
+models = [
+    "iMac20,1", "iMac20,2", "iMacPro1,1", "Macmini8,1", "MacPro7,1", "MacBookAir8,1", "MacBookAir8,2", "MacBookAir9,1",
+    "MacBookPro15,1", "MacBookPro15,2", "MacBookPro15,3", "MacBookPro15,4",
+    "MacBookPro16,1", "MacBookPro16,2", "MacBookPro16,3", "MacBookPro16,4",
+]

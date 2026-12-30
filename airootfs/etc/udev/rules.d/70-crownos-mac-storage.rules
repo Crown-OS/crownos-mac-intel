@@ -1,0 +1,15 @@
+# Keeps macOS safe while the CrownOS image runs on an Intel Mac. The rules run
+# again each time the kernel reads a partition table.
+
+SUBSYSTEM!="block", GOTO="crownos_mac_storage_end"
+ACTION!="add|change", GOTO="crownos_mac_storage_end"
+
+# All the Apple partition types (APFS, HFS+, Core Storage, recovery, RAID) end
+# with the same digits. 60-persistent-storage.rules sets the variable.
+ENV{DEVTYPE}=="partition", ENV{ID_PART_ENTRY_TYPE}=="*-11aa-aa11-00306543ecac", ENV{UDISKS_IGNORE}="1", RUN+="/usr/bin/blockdev --setro $devnode"
+
+# 106b:2005 is the storage controller in the T2 chip. The image does not support
+# these Macs, so it does not write to their internal disk.
+ENV{DEVTYPE}=="disk", SUBSYSTEMS=="pci", ATTRS{vendor}=="0x106b", ATTRS{device}=="0x2005", RUN+="/usr/bin/blockdev --setro $devnode"
+
+LABEL="crownos_mac_storage_end"
